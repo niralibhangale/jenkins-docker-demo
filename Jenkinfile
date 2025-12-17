@@ -1,0 +1,49 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo 'Checking out source code...'
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo 'Building Docker image...'
+                sh 'docker build -t jenkins-docker-demo:latest .'
+            }
+        }
+
+        stage('Run Tests in Docker') {
+            steps {
+                echo 'Running tests inside container...'
+                sh '''
+                    docker run --rm \
+                      -w /app \
+                      jenkins-docker-demo:latest \
+                      pytest -q
+                '''
+            }
+        }
+
+        stage('Run App') {
+            steps {
+                echo 'Running the app in Docker...'
+                sh '''
+                    docker run --rm jenkins-docker-demo:latest
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully ✅'
+        }
+        failure {
+            echo 'Pipeline failed ❌ — check the logs.'
+        }
+    }
+}
